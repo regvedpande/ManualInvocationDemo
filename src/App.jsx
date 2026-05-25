@@ -11,6 +11,7 @@ const AccountMaker         = lazy(() => import("./pages/AccountMaker"));
 const AccountChecker       = lazy(() => import("./pages/AccountChecker"));
 const RiskApproval         = lazy(() => import("./pages/RiskApproval"));
 const TargetDPMaster       = lazy(() => import("./pages/TargetDPMaster"));
+const ActivityCenter       = lazy(() => import("./pages/ActivityCenter"));
 
 function PageLoader() {
   return (
@@ -35,6 +36,7 @@ export default function App() {
                 <Route path="/checker"   element={<AccountChecker />} />
                 <Route path="/risk"      element={<RiskApproval />} />
                 <Route path="/target-dp" element={<TargetDPMaster />} />
+                <Route path="/activity"  element={<ActivityCenter />} />
               </Routes>
             </Suspense>
           </Layout>

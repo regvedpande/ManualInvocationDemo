@@ -13,6 +13,7 @@ import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import SecurityIcon from "@mui/icons-material/Security";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import MenuIcon from "@mui/icons-material/Menu";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
 
@@ -43,6 +44,10 @@ const navItems = [
   {
     label: "Target DP Master", icon: <AccountTreeIcon />, path: "/target-dp",
     desc: "Demat account config",
+  },
+  {
+    label: "Activity Center", icon: <TimelineIcon />, path: "/activity",
+    desc: "Audit trail & event feed",
   },
 ];
 
