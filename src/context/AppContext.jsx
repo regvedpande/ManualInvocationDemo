@@ -69,7 +69,7 @@ export function AppProvider({ children }) {
 
   // ── Target DP CRUD ────────────────────────────────────────────────
   const addTargetDP = useCallback((form) => {
-    const newId = targetDPs.length + 1;
+    const newId = Math.max(0, ...targetDPs.map((target) => target.id)) + 1;
     setTargetDPs((prev) => [
       ...prev,
       { ...form, id: newId, status: "Pending" },
@@ -80,7 +80,7 @@ export function AppProvider({ children }) {
       user: "ops@aureonwealth.example",
       remarks: `${form.entityName} created in pending state`,
     });
-  }, [appendAuditLog, targetDPs.length]);
+  }, [appendAuditLog, targetDPs]);
 
   const approveTargetDP = useCallback((id) => {
     setTargetDPs((prev) =>

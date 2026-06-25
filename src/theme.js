@@ -13,15 +13,15 @@ const theme = createTheme({
   },
   typography: {
     fontFamily: '"Inter", "Roboto", "Helvetica", sans-serif',
-    h4: { fontWeight: 800, letterSpacing: "-0.7px" },
-    h5: { fontWeight: 700, letterSpacing: "-0.35px" },
+    h4: { fontWeight: 800, letterSpacing: 0 },
+    h5: { fontWeight: 700, letterSpacing: 0 },
     h6: { fontWeight: 700 },
     subtitle1: { fontWeight: 600 },
     subtitle2: { fontWeight: 600 },
     body2: { fontSize: "0.875rem" },
     caption: { fontSize: "0.75rem" },
   },
-  shape: { borderRadius: 12 },
+  shape: { borderRadius: 8 },
   shadows: [
     "none",
     "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
@@ -34,7 +34,7 @@ const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 20,
+          borderRadius: 8,
           boxShadow: "0 12px 32px -20px rgba(15,23,42,0.22), 0 4px 12px -8px rgba(15,23,42,0.1)",
           border: "1px solid rgba(148,163,184,0.18)",
           backdropFilter: "blur(10px)",
@@ -49,7 +49,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           textTransform: "none",
-          borderRadius: 12,
+          borderRadius: 8,
           fontWeight: 700,
           fontSize: "0.875rem",
           boxShadow: "none",
@@ -67,7 +67,7 @@ const theme = createTheme({
     },
     MuiChip: {
       styleOverrides: {
-        root: { fontWeight: 600, borderRadius: 8 },
+        root: { fontWeight: 600, borderRadius: 6 },
         sizeSmall: { fontSize: "0.7rem", height: 22 },
       },
     },
@@ -100,7 +100,7 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           "& .MuiOutlinedInput-root": {
-            borderRadius: 12,
+            borderRadius: 8,
             backgroundColor: "rgba(255,255,255,0.84)",
             transition: "box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease",
             "&:hover": {
@@ -129,12 +129,12 @@ const theme = createTheme({
     },
     MuiDialog: {
       styleOverrides: {
-        paper: { borderRadius: 20 },
+        paper: { borderRadius: 8 },
       },
     },
     MuiAlert: {
       styleOverrides: {
-        root: { borderRadius: 12 },
+        root: { borderRadius: 8 },
       },
     },
   },

@@ -1,7 +1,8 @@
-import React, { useContext, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Alert, Box, Button, Card, CardContent, Chip, Grid, InputAdornment, Slider,
+  MenuItem,
   Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow,
   TextField, Typography, alpha, useMediaQuery, useTheme,
 } from "@mui/material";
@@ -11,6 +12,7 @@ import FactCheckIcon from "@mui/icons-material/FactCheck";
 import HealthAndSafetyIcon from "@mui/icons-material/HealthAndSafety";
 import InsightsIcon from "@mui/icons-material/Insights";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
+import SearchIcon from "@mui/icons-material/Search";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import SpeedIcon from "@mui/icons-material/Speed";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
@@ -43,6 +45,14 @@ export default function Dashboard() {
     haircut: 22,
     loanOutstanding: 525000,
   });
+  const [requestSearch, setRequestSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+  const [chartReady, setChartReady] = useState(false);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setChartReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const pendingCount = stats.pendingMaker + stats.pendingChecker + stats.pendingRisk;
   const approvedValue = invocations
@@ -62,6 +72,17 @@ export default function Dashboard() {
     { label: "Risk decisions", value: stats.pendingRisk, path: "/risk", tone: "#0369a1" },
   ];
   const latestActivity = auditLog.slice(0, 4);
+  const requestStatuses = ["All", "Pending Maker", "Pending Checker", "Pending Risk", "Approved", "Rejected"];
+  const visibleRequests = invocations.filter((row) => {
+    const query = requestSearch.trim().toLowerCase();
+    const matchesQuery = !query ||
+      row.id.toLowerCase().includes(query) ||
+      row.clientName.toLowerCase().includes(query) ||
+      row.scripName.toLowerCase().includes(query) ||
+      row.loanCode.toLowerCase().includes(query);
+    const matchesStatus = statusFilter === "All" || row.status === statusFilter;
+    return matchesQuery && matchesStatus;
+  });
 
   const dailyData = useMemo(() => {
     const byDate = invocations.reduce((acc, row) => {
@@ -356,20 +377,22 @@ export default function Dashboard() {
                 </Box>
                 <Chip label={`${stats.total} total requests`} variant="outlined" />
               </Stack>
-              <Box sx={{ height: 240 }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={dailyData} barSize={isSm ? 24 : 38} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" vertical={false} />
-                    <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
-                    <RechartTooltip contentStyle={{ borderRadius: 12, border: "none", boxShadow: "0 8px 28px rgba(15,23,42,0.14)", fontSize: 13 }} />
-                    <Bar dataKey="requests" radius={[8, 8, 0, 0]}>
-                      {dailyData.map((entry, i) => (
-                        <Cell key={entry.name} fill={i === dailyData.length - 1 ? "#0f766e" : "#1e40af"} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+              <Box sx={{ height: 240, minWidth: 0, minHeight: 240 }}>
+                {chartReady && (
+                  <ResponsiveContainer width="100%" height="100%" minWidth={1} minHeight={1}>
+                    <BarChart data={dailyData} barSize={isSm ? 24 : 38} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#eef2f7" vertical={false} />
+                      <XAxis dataKey="name" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
+                      <RechartTooltip contentStyle={{ borderRadius: 8, border: "none", boxShadow: "0 8px 28px rgba(15,23,42,0.14)", fontSize: 13 }} />
+                      <Bar dataKey="requests" radius={[8, 8, 0, 0]}>
+                        {dailyData.map((entry, i) => (
+                          <Cell key={entry.name} fill={i === dailyData.length - 1 ? "#0f766e" : "#1e40af"} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
               </Box>
             </CardContent>
           </Card>
@@ -523,9 +546,28 @@ export default function Dashboard() {
               <Typography variant="subtitle1">Recent Invocation Requests</Typography>
               <Typography variant="caption" color="text.secondary">Operational snapshot with value, product, and status</Typography>
             </Box>
-            <Button size="small" endIcon={<ArrowForwardIcon />} onClick={() => navigate("/initiate")}>
-              View request ledger
-            </Button>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ width: { xs: "100%", sm: "auto" } }}>
+              <TextField
+                placeholder="Search requests"
+                value={requestSearch}
+                onChange={(event) => setRequestSearch(event.target.value)}
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "text.disabled" }} /></InputAdornment> }}
+                sx={{ minWidth: { xs: "100%", sm: 220 } }}
+              />
+              <TextField
+                select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value)}
+                sx={{ minWidth: { xs: "100%", sm: 176 } }}
+              >
+                {requestStatuses.map((status) => (
+                  <MenuItem key={status} value={status}>{status}</MenuItem>
+                ))}
+              </TextField>
+              <Button size="small" endIcon={<ArrowForwardIcon />} onClick={() => navigate("/initiate")}>
+                Ledger
+              </Button>
+            </Stack>
           </Stack>
           <TableContainer>
             <Table size="small" sx={{ minWidth: 860 }}>
@@ -537,7 +579,7 @@ export default function Dashboard() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {invocations.slice(0, 6).map((row) => (
+                {visibleRequests.slice(0, 6).map((row) => (
                   <TableRow key={row.id}>
                     <TableCell sx={{ fontFamily: "monospace", fontWeight: 800, color: "#1e40af", fontSize: 12 }}>{row.id}</TableCell>
                     <TableCell sx={{ fontSize: 12, fontWeight: 700 }}>{row.clientName}</TableCell>
@@ -549,9 +591,21 @@ export default function Dashboard() {
                     <TableCell><StatusChip status={row.status} /></TableCell>
                   </TableRow>
                 ))}
+                {visibleRequests.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={8} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                      No invocation requests match the current filters.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </TableContainer>
+          {visibleRequests.length > 6 && (
+            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mt: 1.5 }}>
+              Showing 6 of {visibleRequests.length} matching requests.
+            </Typography>
+          )}
         </CardContent>
       </Card>
     </Box>
