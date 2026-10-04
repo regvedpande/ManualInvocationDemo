@@ -9,8 +9,10 @@ import AddIcon from "@mui/icons-material/Add";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import AccountTreeIcon from "@mui/icons-material/AccountTree";
+import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { AppContext } from "../context/InvocationContext";
 import PageHeader from "../components/PageHeader";
+import { downloadCsv } from "../utils/exportCsv";
 
 const empty = { entityName: "", dpId: "", clientId: "", bank: "", ifsc: "", accountNo: "" };
 
@@ -48,6 +50,23 @@ export default function TargetDPMaster() {
     setSnack("Target DP removed");
   };
 
+  const handleExportCsv = () => {
+    downloadCsv(
+      `target-demat-accounts-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "ID", accessor: "id" },
+        { label: "Entity Name", accessor: "entityName" },
+        { label: "DP ID", accessor: "dpId" },
+        { label: "Client ID", accessor: "clientId" },
+        { label: "Bank", accessor: "bank" },
+        { label: "IFSC", accessor: "ifsc" },
+        { label: "Account No", accessor: "accountNo" },
+        { label: "Status", accessor: "status" },
+      ],
+      targetDPs
+    );
+  };
+
   const valid = form.entityName && form.dpId && form.clientId;
   const active  = targetDPs.filter((r) => r.status === "Active");
   const pending = targetDPs.filter((r) => r.status === "Pending");
@@ -69,8 +88,16 @@ export default function TargetDPMaster() {
 
       <Card>
         <CardContent>
-          <Stack direction="row" alignItems="center" sx={{ mb: 2.5 }}>
+          <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2.5 }}>
             <Typography variant="subtitle1" sx={{ flex: 1 }}>Registered Demat Accounts</Typography>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<FileDownloadIcon />}
+              onClick={handleExportCsv}
+            >
+              Export CSV
+            </Button>
             <Button variant="contained" startIcon={<AddIcon />} onClick={() => setOpen(true)}>
               Add Target DP
             </Button>

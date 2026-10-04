@@ -2,14 +2,17 @@ import React, { useContext, useMemo, useState } from "react";
 import {
   Box, Card, CardContent, Chip, Grid, InputAdornment, MenuItem, Stack,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, alpha,
+  Button,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import FlashOnIcon from "@mui/icons-material/FlashOn";
 import GppGoodIcon from "@mui/icons-material/GppGood";
 import RuleFolderIcon from "@mui/icons-material/RuleFolder";
+import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import PageHeader from "../components/PageHeader";
 import { AppContext } from "../context/InvocationContext";
+import { downloadCsv } from "../utils/exportCsv";
 
 const actionTone = (action) => {
   if (action.includes("Rejected") || action.includes("Deleted")) return { color: "#dc2626", bg: "#fef2f2", border: "#fecaca" };
@@ -38,6 +41,20 @@ export default function ActivityCenter() {
     const matchesAction = actionFilter === "All" || entry.action === actionFilter;
     return matchesQuery && matchesAction;
   });
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      `audit-trail-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Timestamp", accessor: "timestamp" },
+        { label: "Reference ID", accessor: "invocationId" },
+        { label: "Action", accessor: "action" },
+        { label: "Operator", accessor: "user" },
+        { label: "Remarks", accessor: "remarks" },
+      ],
+      filtered
+    );
+  };
 
   const tiles = [
     { label: "Total Events", value: auditLog.length, icon: TimelineIcon, color: "#1d4ed8" },
@@ -84,7 +101,7 @@ export default function ActivityCenter() {
 
       <Card>
         <CardContent>
-          <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ mb: 2.5 }}>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2} sx={{ mb: 2.5 }} alignItems={{ md: "center" }}>
             <TextField
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -96,12 +113,20 @@ export default function ActivityCenter() {
               select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              sx={{ width: { xs: "100%", md: 240 } }}
+              sx={{ width: { xs: "100%", md: 220 } }}
             >
               {actionOptions.map((option) => (
                 <MenuItem key={option} value={option}>{option}</MenuItem>
               ))}
             </TextField>
+            <Button
+              variant="outlined"
+              startIcon={<FileDownloadIcon />}
+              onClick={handleExportCsv}
+              sx={{ height: 40, whiteSpace: "nowrap" }}
+            >
+              Export CSV
+            </Button>
           </Stack>
 
           <Box sx={{ overflowX: "auto" }}>

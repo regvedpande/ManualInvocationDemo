@@ -3,16 +3,18 @@ import {
   Box, Card, CardContent, Typography, Table, TableBody, TableCell,
   TableHead, TableRow, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, Grid, Alert, Snackbar, Stack,
-  InputAdornment, Chip, Divider,
+  Chip, Divider,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import SearchIcon from "@mui/icons-material/Search";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
-import DownloadIcon from "@mui/icons-material/Download";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DoneAllIcon from "@mui/icons-material/DoneAll";
 import { AppContext } from "../context/InvocationContext";
 import PageHeader from "../components/PageHeader";
+import DocumentModal from "../components/DocumentModal";
 
 const DetailRow = ({ label, value }) => (
   <Grid size={{ xs: 6, sm: 4 }}>
@@ -22,11 +24,13 @@ const DetailRow = ({ label, value }) => (
 );
 
 export default function AccountMaker() {
-  const { pendingMaker, updateStatus } = useContext(AppContext);
+  const { pendingMaker, updateStatus, batchUpdateStatus, targetDPs } = useContext(AppContext);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
   const [action, setAction] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [snack, setSnack] = useState(null);
@@ -55,6 +59,15 @@ export default function AccountMaker() {
     );
   };
 
+  const handleBatchApprove = () => {
+    const ids = filtered.map((r) => r.id);
+    batchUpdateStatus(ids, "Pending Checker", "Bulk Maker validation passed");
+    setBatchConfirmOpen(false);
+    setSnack(`Batch approved ${ids.length} requests forward to Account Checker`);
+  };
+
+  const selectedTargetDP = targetDPs.find((d) => d.id === selected?.targetDpId) || targetDPs[0];
+
   return (
     <Box>
       <PageHeader
@@ -71,15 +84,28 @@ export default function AccountMaker() {
               placeholder="Search by ID, client, scrip..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "text.disabled" }} /></InputAdornment> }}
+              InputProps={{ startAdornment: <SearchIcon sx={{ color: "text.disabled", mr: 1 }} /> }}
               sx={{ width: { xs: "100%", sm: 320 } }}
             />
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1} alignItems="center">
               <Chip
                 label={`${filtered.length} Pending`}
                 sx={{ bgcolor: "#fffbeb", color: "#d97706", border: "1px solid #fde68a", fontWeight: 700 }}
               />
             </Stack>
+            <Box sx={{ flex: 1 }} />
+            {filtered.length > 0 && (
+              <Button
+                variant="outlined"
+                color="warning"
+                size="small"
+                startIcon={<DoneAllIcon />}
+                onClick={() => setBatchConfirmOpen(true)}
+                sx={{ fontWeight: 700 }}
+              >
+                Approve All ({filtered.length})
+              </Button>
+            )}
           </Stack>
 
           {filtered.length === 0 ? (
@@ -109,8 +135,8 @@ export default function AccountMaker() {
                       <TableCell sx={{ fontSize: 12 }}>{row.requestDate}</TableCell>
                       <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{row.clientName}</TableCell>
                       <TableCell sx={{ fontSize: 12 }}>{row.scripName}</TableCell>
-                      <TableCell sx={{ fontSize: 12 }}>{row.quantity.toLocaleString("en-IN")}</TableCell>
-                      <TableCell sx={{ fontSize: 12 }}>₹{row.cmp.toLocaleString("en-IN")}</TableCell>
+                      <TableCell sx={{ fontSize: 12 }}>{Number(row.quantity).toLocaleString("en-IN")}</TableCell>
+                      <TableCell sx={{ fontSize: 12 }}>₹{Number(row.cmp).toLocaleString("en-IN")}</TableCell>
                       <TableCell>
                         <Typography variant="caption" sx={{ fontWeight: 700 }}>
                           ₹{(row.quantity * row.cmp).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
@@ -170,13 +196,17 @@ export default function AccountMaker() {
               <DetailRow label="Request Date" value={selected.requestDate} />
               <DetailRow label="ISIN" value={selected.isin} />
               <DetailRow label="Scrip Name" value={selected.scripName} />
-              <DetailRow label="Quantity" value={selected.quantity.toLocaleString("en-IN")} />
-              <DetailRow label="Current Market Price" value={`₹${selected.cmp.toLocaleString("en-IN")}`} />
+              <DetailRow label="Quantity" value={Number(selected.quantity).toLocaleString("en-IN")} />
+              <DetailRow label="Current Market Price" value={`₹${Number(selected.cmp).toLocaleString("en-IN")}`} />
               <DetailRow label="Loan Code" value={selected.loanCode} />
               <DetailRow label="Product" value={selected.product} />
               <DetailRow label="UTR No." value={selected.utr} />
               <DetailRow label="Pledger DP ID" value={selected.pledgerDpId} />
               <DetailRow label="Pledger Client ID" value={selected.pledgerClientId} />
+              <DetailRow
+                label="Destination Demat (Target DP)"
+                value={`${selectedTargetDP?.entityName || "Aureon Wealth Custody"} (${selectedTargetDP?.dpId || "IN300095"})`}
+              />
             </Grid>
             <Divider sx={{ my: 2.5 }} />
             <Box sx={{
@@ -192,7 +222,14 @@ export default function AccountMaker() {
           </DialogContent>
         )}
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
-          <Button startIcon={<DownloadIcon />} variant="outlined" size="small">Download Doc</Button>
+          <Button
+            startIcon={<DescriptionIcon />}
+            variant="outlined"
+            size="small"
+            onClick={() => setDocModalOpen(true)}
+          >
+            View Document Slip
+          </Button>
           <Box sx={{ flex: 1 }} />
           <Button onClick={() => setViewOpen(false)}>Close</Button>
           <Button variant="contained" color="success" startIcon={<CheckCircleIcon />}
@@ -241,6 +278,32 @@ export default function AccountMaker() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Batch Approve Dialog */}
+      <Dialog open={batchConfirmOpen} onClose={() => setBatchConfirmOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ color: "#d97706", fontWeight: 700 }}>
+          Batch Approve All Requests?
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity="warning" sx={{ mb: 1 }}>
+            This will approve all <strong>{filtered.length}</strong> matching pending requests and advance them to the Account Checker queue simultaneously.
+          </Alert>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setBatchConfirmOpen(false)}>Cancel</Button>
+          <Button variant="contained" color="warning" onClick={handleBatchApprove}>
+            Confirm Batch Approval
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Document Preview Modal */}
+      <DocumentModal
+        open={docModalOpen}
+        onClose={() => setDocModalOpen(false)}
+        invocation={selected}
+        targetDP={selectedTargetDP}
+      />
 
       <Snackbar open={!!snack} autoHideDuration={4000} onClose={() => setSnack(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
         <Alert

@@ -16,6 +16,8 @@ import SearchIcon from "@mui/icons-material/Search";
 import ShieldOutlinedIcon from "@mui/icons-material/ShieldOutlined";
 import SpeedIcon from "@mui/icons-material/Speed";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import FileDownloadIcon from "@mui/icons-material/FileDownload";
+import { downloadCsv } from "../utils/exportCsv";
 import {
   Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip as RechartTooltip, XAxis, YAxis,
 } from "recharts";
@@ -73,6 +75,25 @@ export default function Dashboard() {
   ];
   const latestActivity = auditLog.slice(0, 4);
   const requestStatuses = ["All", "Pending Maker", "Pending Checker", "Pending Risk", "Approved", "Rejected"];
+    const handleExportCsv = () => {
+    downloadCsv(
+      `dashboard-invocations-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Request ID", accessor: "id" },
+        { label: "Date", accessor: "requestDate" },
+        { label: "Client", accessor: "clientName" },
+        { label: "Scrip", accessor: "scripName" },
+        { label: "Quantity", accessor: "quantity" },
+        { label: "CMP (INR)", accessor: "cmp" },
+        { label: "Total Value (INR)", accessor: (r) => (Number(r.quantity) || 0) * (Number(r.cmp) || 0) },
+        { label: "Loan Code", accessor: "loanCode" },
+        { label: "Product", accessor: "product" },
+        { label: "Status", accessor: "status" },
+      ],
+      visibleRequests
+    );
+  };
+
   const visibleRequests = invocations.filter((row) => {
     const query = requestSearch.trim().toLowerCase();
     const matchesQuery = !query ||
@@ -564,6 +585,9 @@ export default function Dashboard() {
                   <MenuItem key={status} value={status}>{status}</MenuItem>
                 ))}
               </TextField>
+              <Button size="small" variant="outlined" startIcon={<FileDownloadIcon />} onClick={handleExportCsv}>
+                Export CSV
+              </Button>
               <Button size="small" endIcon={<ArrowForwardIcon />} onClick={() => navigate("/initiate")}>
                 Ledger
               </Button>

@@ -31,6 +31,10 @@ This project turns that process into a polished product experience that is easy 
 - **Auto-approval mode:** Low-risk requests can be batch-approved from the Risk queue to demonstrate rule-driven operations.
 - **Target DP master:** Users can add, activate, and remove destination demat accounts used for invoked securities.
 - **Pre-loaded scenarios:** Example requests are available to demonstrate the full workflow instantaneously.
+- **Persistent sandbox storage:** Browser local storage retains state across reloads with an instant "Reset Data" restore option.
+- **Demat transfer slips:** Interactive pledge invocation documents and certificates with digital hash stamps and print support.
+- **Operational CSV reporting:** One-click export for audit trails, master DP lists, and requests ledgers.
+- **Batch processing controls:** Dual-control Maker and Checker batch approvals for rapid processing of operational queues.
 
 ---
 

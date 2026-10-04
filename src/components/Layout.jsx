@@ -5,7 +5,8 @@ import {
   Box, Drawer, AppBar, Toolbar, Typography, List, ListItem,
   ListItemButton, ListItemIcon, ListItemText, Divider, Avatar,
   Chip, IconButton, Tooltip, Badge, alpha, useMediaQuery, useTheme,
-  SwipeableDrawer,
+  SwipeableDrawer, Dialog, DialogTitle, DialogContent, DialogActions,
+  Button, Snackbar, Alert,
 } from "@mui/material";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
@@ -16,6 +17,7 @@ import AccountTreeIcon from "@mui/icons-material/AccountTree";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import MenuIcon from "@mui/icons-material/Menu";
 import PlayCircleOutlineIcon from "@mui/icons-material/PlayCircleOutline";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
 
 const DRAWER_WIDTH = 256;
 const sidebarBg = "radial-gradient(circle at top, rgba(251,191,36,0.12), transparent 18%), linear-gradient(168deg, #0b1220 0%, #13284c 56%, #102952 100%)";
@@ -207,8 +209,18 @@ export default function Layout({ children }) {
   } : {};
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetToast, setResetToast] = useState(false);
 
   const currentNav = navItems.find((n) => n.path === location.pathname) || navItems[0];
+
+  const handleConfirmReset = () => {
+    if (ctx?.resetSandboxData) {
+      ctx.resetSandboxData();
+      setResetModalOpen(false);
+      setResetToast(true);
+    }
+  };
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh", bgcolor: "background.default" }}>
@@ -273,7 +285,27 @@ export default function Layout({ children }) {
               </Typography>
             </Box>
 
-            <Tooltip title="Interactive sandbox with synthetic data only">
+            <Tooltip title="Reset all records and logs back to the initial demo state">
+              <Button
+                variant="outlined"
+                color="warning"
+                size="small"
+                startIcon={<RestartAltIcon />}
+                onClick={() => setResetModalOpen(true)}
+                sx={{
+                  fontWeight: 700,
+                  fontSize: { xs: 11, sm: 12 },
+                  borderRadius: 2,
+                  px: { xs: 1, sm: 1.5 },
+                  borderColor: "rgba(245,158,11,0.5)",
+                  bgcolor: "rgba(254,243,199,0.5)",
+                }}
+              >
+                Reset Data
+              </Button>
+            </Tooltip>
+
+            <Tooltip title="Interactive sandbox with persistent in-browser storage">
               <Chip
                 icon={<PlayCircleOutlineIcon sx={{ fontSize: "14px !important" }} />}
                 label="Product Sandbox"
@@ -302,6 +334,35 @@ export default function Layout({ children }) {
           {children}
         </Box>
       </Box>
+
+      {/* Reset Confirmation Dialog */}
+      <Dialog open={resetModalOpen} onClose={() => setResetModalOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800, color: "warning.dark" }}>
+          Reset Sandbox Data?
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            This action will restore all invocations, target demat accounts, and audit log entries back to the factory sample seeds. Any requests created during this session will be replaced.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setResetModalOpen(false)}>Cancel</Button>
+          <Button variant="contained" color="warning" onClick={handleConfirmReset}>
+            Yes, Reset All
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={resetToast}
+        autoHideDuration={4000}
+        onClose={() => setResetToast(false)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert severity="info" onClose={() => setResetToast(false)} sx={{ fontWeight: 600 }}>
+          Sandbox data has been reset to initial factory state.
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

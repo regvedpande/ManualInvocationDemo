@@ -10,9 +10,11 @@ import UploadFileIcon from "@mui/icons-material/UploadFile";
 import SendIcon from "@mui/icons-material/Send";
 import FormatListBulletedIcon from "@mui/icons-material/FormatListBulleted";
 import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutline";
+import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { AppContext } from "../context/InvocationContext";
 import PageHeader from "../components/PageHeader";
 import StatusChip from "../components/StatusChip";
+import { downloadCsv } from "../utils/exportCsv";
 
 const products = ["LAP", "SME", "CC", "OD"];
 const clients = ["Rajesh Kumar", "Priya Sharma", "Amit Patel", "Neha Singh", "Vikas Gupta", "Sunita Reddy", "Deepak Joshi"];
@@ -28,6 +30,7 @@ const scrips = [
 const empty = {
   clientName: "", pan: "", isin: "", scripName: "", quantity: "",
   cmp: "", loanCode: "", product: "", utr: "", pledgerDpId: "", pledgerClientId: "",
+  targetDpId: 1,
 };
 
 const sampleRequest = {
@@ -42,6 +45,7 @@ const sampleRequest = {
   utr: "UTR20260420001",
   pledgerDpId: "12081801",
   pledgerClientId: "1208180157",
+  targetDpId: 1,
 };
 
 const LabelledField = ({ label, children }) => (
@@ -65,12 +69,14 @@ const SectionLabel = ({ children }) => (
 );
 
 export default function InvocationInitiation() {
-  const { invocations, addInvocation } = useContext(AppContext);
+  const { invocations, addInvocation, targetDPs } = useContext(AppContext);
   const [tab, setTab] = useState(0);
   const [form, setForm] = useState(empty);
   const [search, setSearch] = useState("");
   const [snack, setSnack] = useState(false);
   const [fileName, setFileName] = useState("");
+
+  const activeTargetDPs = targetDPs.filter((d) => d.status === "Active");
 
   const filtered = invocations.filter(
     (r) =>
@@ -92,6 +98,7 @@ export default function InvocationInitiation() {
   const handleSubmit = () => {
     addInvocation({
       ...form,
+      targetDpId: Number(form.targetDpId) || (activeTargetDPs[0]?.id || 1),
       quantity: Number(form.quantity),
       cmp: Number(form.cmp),
       file: fileName || "pledge_document.pdf",
@@ -100,6 +107,29 @@ export default function InvocationInitiation() {
     setFileName("");
     setSnack(true);
     setTab(1);
+  };
+
+  const handleExportCsv = () => {
+    downloadCsv(
+      `invocations-ledger-${new Date().toISOString().slice(0, 10)}`,
+      [
+        { label: "Request ID", accessor: "id" },
+        { label: "Date", accessor: "requestDate" },
+        { label: "Client Name", accessor: "clientName" },
+        { label: "PAN", accessor: "pan" },
+        { label: "Scrip", accessor: "scripName" },
+        { label: "ISIN", accessor: "isin" },
+        { label: "Quantity", accessor: "quantity" },
+        { label: "CMP (INR)", accessor: "cmp" },
+        { label: "Total Value (INR)", accessor: (r) => (Number(r.quantity) || 0) * (Number(r.cmp) || 0) },
+        { label: "Loan Code", accessor: "loanCode" },
+        { label: "Product", accessor: "product" },
+        { label: "Target DP ID", accessor: "targetDpId" },
+        { label: "Status", accessor: "status" },
+        { label: "Remarks", accessor: "remarks" },
+      ],
+      filtered
+    );
   };
 
   const valid = form.clientName && form.isin && form.quantity && form.cmp && form.loanCode;
@@ -141,7 +171,7 @@ export default function InvocationInitiation() {
         <Card sx={{ overflow: "hidden" }}>
           <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
             <Alert severity="info" sx={{ mb: 2.5 }}>
-              Build a sample case quickly, then move it through Maker, Checker, and Risk to demonstrate the full operational story.
+              Build a sample case quickly, select your destination Demat account, then move it through Maker, Checker, and Risk to demonstrate the full operational story.
             </Alert>
 
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 3 }}>
@@ -156,7 +186,7 @@ export default function InvocationInitiation() {
                 Load example request
               </Button>
               <Chip
-                label="Frontend-only demo. State persists during your session."
+                label="Persistent sandbox mode. State persists across page refreshes."
                 sx={{ alignSelf: { xs: "flex-start", sm: "center" }, bgcolor: "#f8fafc", border: "1px solid #e2e8f0" }}
               />
             </Stack>
@@ -223,17 +253,32 @@ export default function InvocationInitiation() {
                 </LabelledField>
               </Grid>
 
-              <SectionLabel>Pledge Identifiers</SectionLabel>
+              <SectionLabel>Depository & Settlement Routing</SectionLabel>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <LabelledField label="Pledger DP ID">
-                  <TextField fullWidth name="pledgerDpId" value={form.pledgerDpId} onChange={handleChange} />
+                  <TextField fullWidth name="pledgerDpId" value={form.pledgerDpId} onChange={handleChange} placeholder="e.g. 12081801" />
                 </LabelledField>
               </Grid>
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <LabelledField label="Pledger Client ID">
-                  <TextField fullWidth name="pledgerClientId" value={form.pledgerClientId} onChange={handleChange} />
+                  <TextField fullWidth name="pledgerClientId" value={form.pledgerClientId} onChange={handleChange} placeholder="e.g. 1208180157" />
                 </LabelledField>
               </Grid>
+              <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+                <LabelledField label="Destination Demat (Target DP) *">
+                  <TextField
+                    select fullWidth name="targetDpId" value={form.targetDpId || (activeTargetDPs[0]?.id || "")}
+                    onChange={handleChange}
+                  >
+                    {activeTargetDPs.map((d) => (
+                      <MenuItem key={d.id} value={d.id}>
+                        {d.entityName} ({d.dpId})
+                      </MenuItem>
+                    ))}
+                  </TextField>
+                </LabelledField>
+              </Grid>
+
               <Grid size={{ xs: 12, sm: 6, md: 4 }}>
                 <LabelledField label="Supporting Document">
                   <Button
@@ -298,6 +343,14 @@ export default function InvocationInitiation() {
                 sx={{ width: { xs: "100%", sm: 340 } }}
               />
               <Box sx={{ flex: 1 }} />
+              <Button
+                variant="outlined"
+                size="small"
+                startIcon={<FileDownloadIcon />}
+                onClick={handleExportCsv}
+              >
+                Export CSV
+              </Button>
               <Chip label={`${filtered.length} records`} variant="outlined" />
             </Stack>
             <Box sx={{ overflowX: "auto" }}>

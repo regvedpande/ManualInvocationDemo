@@ -3,15 +3,18 @@ import {
   Box, Card, CardContent, Typography, Table, TableBody, TableCell,
   TableHead, TableRow, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, Grid, Alert, Snackbar, Stack,
-  InputAdornment, Chip, Divider,
+  Chip, Divider,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import SearchIcon from "@mui/icons-material/Search";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DoneAllIcon from "@mui/icons-material/DoneAll";
 import { AppContext } from "../context/InvocationContext";
 import PageHeader from "../components/PageHeader";
+import DocumentModal from "../components/DocumentModal";
 
 const DetailRow = ({ label, value }) => (
   <Grid size={{ xs: 6, sm: 4 }}>
@@ -21,11 +24,13 @@ const DetailRow = ({ label, value }) => (
 );
 
 export default function AccountChecker() {
-  const { pendingChecker, updateStatus } = useContext(AppContext);
+  const { pendingChecker, updateStatus, batchUpdateStatus, targetDPs } = useContext(AppContext);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [batchConfirmOpen, setBatchConfirmOpen] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
   const [action, setAction] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [snack, setSnack] = useState(null);
@@ -53,6 +58,15 @@ export default function AccountChecker() {
     );
   };
 
+  const handleBatchApprove = () => {
+    const ids = filtered.map((r) => r.id);
+    batchUpdateStatus(ids, "Pending Risk", "Checker 4-eye validation passed");
+    setBatchConfirmOpen(false);
+    setSnack(`Batch approved ${ids.length} requests forward to Risk Review`);
+  };
+
+  const selectedTargetDP = targetDPs.find((d) => d.id === selected?.targetDpId) || targetDPs[0];
+
   return (
     <Box>
       <PageHeader
@@ -62,8 +76,6 @@ export default function AccountChecker() {
         color="#7c3aed"
       />
 
-
-
       <Card>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
@@ -71,13 +83,26 @@ export default function AccountChecker() {
               placeholder="Search by ID, client, scrip..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "text.disabled" }} /></InputAdornment> }}
+              InputProps={{ startAdornment: <SearchIcon sx={{ color: "text.disabled", mr: 1 }} /> }}
               sx={{ width: { xs: "100%", sm: 320 } }}
             />
             <Chip
               label={`${filtered.length} Pending`}
               sx={{ bgcolor: "#f5f3ff", color: "#7c3aed", border: "1px solid #ddd6fe", fontWeight: 700 }}
             />
+            <Box sx={{ flex: 1 }} />
+            {filtered.length > 0 && (
+              <Button
+                variant="outlined"
+                color="secondary"
+                size="small"
+                startIcon={<DoneAllIcon />}
+                onClick={() => setBatchConfirmOpen(true)}
+                sx={{ fontWeight: 700 }}
+              >
+                Approve All ({filtered.length})
+              </Button>
+            )}
           </Stack>
 
           {filtered.length === 0 ? (
@@ -110,7 +135,7 @@ export default function AccountChecker() {
                       <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{row.clientName}</TableCell>
                       <TableCell sx={{ fontSize: 12 }}>{row.scripName}</TableCell>
                       <TableCell sx={{ fontSize: 11, fontFamily: "monospace", color: "#64748b" }}>{row.isin}</TableCell>
-                      <TableCell sx={{ fontSize: 12 }}>{row.quantity.toLocaleString("en-IN")}</TableCell>
+                      <TableCell sx={{ fontSize: 12 }}>{Number(row.quantity).toLocaleString("en-IN")}</TableCell>
                       <TableCell>
                         <Typography variant="caption" sx={{ fontWeight: 700 }}>
                           ₹{(row.quantity * row.cmp).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
@@ -161,12 +186,16 @@ export default function AccountChecker() {
               <DetailRow label="PAN" value={selected.pan} />
               <DetailRow label="ISIN" value={selected.isin} />
               <DetailRow label="Scrip Name" value={selected.scripName} />
-              <DetailRow label="Quantity" value={selected.quantity.toLocaleString("en-IN")} />
-              <DetailRow label="CMP" value={`₹${selected.cmp.toLocaleString("en-IN")}`} />
+              <DetailRow label="Quantity" value={Number(selected.quantity).toLocaleString("en-IN")} />
+              <DetailRow label="CMP" value={`₹${Number(selected.cmp).toLocaleString("en-IN")}`} />
               <DetailRow label="Loan Code" value={selected.loanCode} />
               <DetailRow label="Product" value={selected.product} />
               <DetailRow label="UTR No." value={selected.utr} />
               <DetailRow label="Pledger DP ID" value={selected.pledgerDpId} />
+              <DetailRow
+                label="Destination Demat (Target DP)"
+                value={`${selectedTargetDP?.entityName || "Aureon Wealth Custody"} (${selectedTargetDP?.dpId || "IN300095"})`}
+              />
             </Grid>
             <Divider sx={{ my: 2.5 }} />
             <Alert severity="warning" icon={false}>
@@ -175,6 +204,15 @@ export default function AccountChecker() {
           </DialogContent>
         )}
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+          <Button
+            startIcon={<DescriptionIcon />}
+            variant="outlined"
+            size="small"
+            onClick={() => setDocModalOpen(true)}
+          >
+            View Document Slip
+          </Button>
+          <Box sx={{ flex: 1 }} />
           <Button onClick={() => setViewOpen(false)}>Close</Button>
           <Button variant="contained" color="success" startIcon={<CheckCircleIcon />}
             onClick={() => { setViewOpen(false); openConfirm(selected, "approve"); }}>Approve</Button>
@@ -209,6 +247,32 @@ export default function AccountChecker() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Batch Approve Dialog */}
+      <Dialog open={batchConfirmOpen} onClose={() => setBatchConfirmOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ color: "#7c3aed", fontWeight: 700 }}>
+          Batch Approve All Requests?
+        </DialogTitle>
+        <DialogContent>
+          <Alert severity="info" sx={{ mb: 1 }}>
+            This will endorse <strong>{filtered.length}</strong> checked requests with secondary authorization and route them to Risk Approval for final sign-off.
+          </Alert>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setBatchConfirmOpen(false)}>Cancel</Button>
+          <Button variant="contained" color="secondary" onClick={handleBatchApprove}>
+            Confirm Batch Approval
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Document Preview Modal */}
+      <DocumentModal
+        open={docModalOpen}
+        onClose={() => setDocModalOpen(false)}
+        invocation={selected}
+        targetDP={selectedTargetDP}
+      />
 
       <Snackbar open={!!snack} autoHideDuration={4000} onClose={() => setSnack(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
         <Alert severity={snack?.startsWith("Rejected") ? "error" : "success"} onClose={() => setSnack(null)} sx={{ fontWeight: 600 }}>

@@ -3,8 +3,8 @@ import {
   Box, Card, CardContent, Typography, Table, TableBody, TableCell,
   TableHead, TableRow, Button, Dialog, DialogTitle, DialogContent,
   DialogActions, TextField, Grid, Alert, Snackbar, Stack,
-  InputAdornment, Chip, Divider, Switch, FormControlLabel,
-  LinearProgress, Tooltip, alpha,
+  Chip, Divider, Switch, FormControlLabel,
+  LinearProgress, alpha,
 } from "@mui/material";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -12,8 +12,10 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
 import AutoModeIcon from "@mui/icons-material/AutoMode";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { AppContext } from "../context/InvocationContext";
 import PageHeader from "../components/PageHeader";
+import DocumentModal from "../components/DocumentModal";
 
 const DetailRow = ({ label, value }) => (
   <Grid size={{ xs: 6, sm: 4 }}>
@@ -37,12 +39,13 @@ const riskBand = (score) =>
                { label: "High Risk",   color: "#dc2626", bg: "#fef2f2", border: "#fecaca" };
 
 export default function RiskApproval() {
-  const { pendingRisk, updateStatus } = useContext(AppContext);
+  const { pendingRisk, updateStatus, targetDPs } = useContext(AppContext);
   const [search, setSearch] = useState("");
   const [autoMode, setAutoMode] = useState(false);
   const [selected, setSelected] = useState(null);
   const [viewOpen, setViewOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
   const [action, setAction] = useState(null);
   const [remarks, setRemarks] = useState("");
   const [snack, setSnack] = useState(null);
@@ -83,7 +86,9 @@ export default function RiskApproval() {
   const avgRiskScore = filtered.length
     ? Math.round(filtered.reduce((sum, row) => sum + riskScore(row), 0) / filtered.length)
     : 0;
-  const totalRiskExposure = filtered.reduce((sum, row) => sum + row.quantity * row.cmp, 0);
+  const totalRiskExposure = filtered.reduce((sum, row) => sum + (Number(row.quantity) || 0) * (Number(row.cmp) || 0), 0);
+
+  const selectedTargetDP = targetDPs.find((d) => d.id === selected?.targetDpId) || targetDPs[0];
 
   return (
     <Box>
@@ -174,7 +179,7 @@ export default function RiskApproval() {
               placeholder="Search by ID, client, scrip..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: "text.disabled" }} /></InputAdornment> }}
+              InputProps={{ startAdornment: <SearchIcon sx={{ color: "text.disabled", mr: 1 }} /> }}
               sx={{ width: { xs: "100%", sm: 320 } }}
             />
           </Stack>
@@ -210,7 +215,7 @@ export default function RiskApproval() {
                         <TableCell sx={{ fontFamily: "monospace", fontWeight: 700, color: "#1e40af", fontSize: 12 }}>{row.id}</TableCell>
                         <TableCell sx={{ fontSize: 13, fontWeight: 600 }}>{row.clientName}</TableCell>
                         <TableCell sx={{ fontSize: 12 }}>{row.scripName}</TableCell>
-                        <TableCell sx={{ fontSize: 12 }}>{row.quantity.toLocaleString("en-IN")}</TableCell>
+                        <TableCell sx={{ fontSize: 12 }}>{Number(row.quantity).toLocaleString("en-IN")}</TableCell>
                         <TableCell>
                           <Typography variant="caption" sx={{ fontWeight: 700 }}>
                             ₹{(row.quantity * row.cmp).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
@@ -289,10 +294,14 @@ export default function RiskApproval() {
                 <DetailRow label="PAN" value={selected.pan} />
                 <DetailRow label="ISIN" value={selected.isin} />
                 <DetailRow label="Scrip Name" value={selected.scripName} />
-                <DetailRow label="Quantity" value={selected.quantity.toLocaleString("en-IN")} />
-                <DetailRow label="CMP" value={`₹${selected.cmp.toLocaleString("en-IN")}`} />
+                <DetailRow label="Quantity" value={Number(selected.quantity).toLocaleString("en-IN")} />
+                <DetailRow label="CMP" value={`₹${Number(selected.cmp).toLocaleString("en-IN")}`} />
                 <DetailRow label="Loan Code" value={selected.loanCode} />
                 <DetailRow label="Product" value={selected.product} />
+                <DetailRow
+                  label="Destination Demat (Target DP)"
+                  value={`${selectedTargetDP?.entityName || "Aureon Wealth Custody"} (${selectedTargetDP?.dpId || "IN300095"})`}
+                />
               </Grid>
               <Divider sx={{ my: 2.5 }} />
               <Stack spacing={1.5}>
@@ -321,6 +330,15 @@ export default function RiskApproval() {
           );
         })()}
         <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+          <Button
+            startIcon={<DescriptionIcon />}
+            variant="outlined"
+            size="small"
+            onClick={() => setDocModalOpen(true)}
+          >
+            View Document Slip
+          </Button>
+          <Box sx={{ flex: 1 }} />
           <Button onClick={() => setViewOpen(false)}>Close</Button>
           <Button variant="contained" color="success" startIcon={<CheckCircleIcon />}
             onClick={() => { setViewOpen(false); openConfirm(selected, "approve"); }}>Final Approve</Button>
@@ -355,6 +373,14 @@ export default function RiskApproval() {
           </Button>
         </DialogActions>
       </Dialog>
+
+      {/* Document Preview Modal */}
+      <DocumentModal
+        open={docModalOpen}
+        onClose={() => setDocModalOpen(false)}
+        invocation={selected}
+        targetDP={selectedTargetDP}
+      />
 
       <Snackbar open={!!snack} autoHideDuration={5000} onClose={() => setSnack(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
         <Alert severity={snack?.startsWith("Rejected") ? "error" : "success"} onClose={() => setSnack(null)} sx={{ fontWeight: 600 }}>
