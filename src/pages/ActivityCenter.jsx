@@ -25,6 +25,8 @@ export default function ActivityCenter() {
   const { auditLog } = useContext(AppContext);
   const [query, setQuery] = useState("");
   const [actionFilter, setActionFilter] = useState("All");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
 
   const actionOptions = useMemo(
     () => ["All", ...new Set(auditLog.map((entry) => entry.action))],
@@ -39,8 +41,16 @@ export default function ActivityCenter() {
       entry.user.toLowerCase().includes(q) ||
       entry.remarks.toLowerCase().includes(q);
     const matchesAction = actionFilter === "All" || entry.action === actionFilter;
-    return matchesQuery && matchesAction;
+    // Audit timestamps use a sortable YYYY-MM-DD prefix; compare that prefix
+    // so the full selected calendar days are included.
+    const eventDate = entry.timestamp.slice(0, 10);
+    const matchesStart = !startDate || eventDate >= startDate;
+    const matchesEnd = !endDate || eventDate <= endDate;
+    return matchesQuery && matchesAction && matchesStart && matchesEnd;
   });
+
+  const decisions = filtered.filter((entry) => entry.action.includes("Approved") || entry.action.includes("Rejected"));
+  const operationalChanges = filtered.filter((entry) => entry.invocationId.startsWith("DP-"));
 
   const handleExportCsv = () => {
     downloadCsv(
@@ -57,10 +67,10 @@ export default function ActivityCenter() {
   };
 
   const tiles = [
-    { label: "Total Events", value: auditLog.length, icon: TimelineIcon, color: "#1d4ed8" },
-    { label: "Today’s Decisions", value: auditLog.filter((entry) => entry.action.includes("Approved") || entry.action.includes("Rejected")).length, icon: GppGoodIcon, color: "#059669" },
-    { label: "Operational Changes", value: auditLog.filter((entry) => entry.invocationId.startsWith("DP-")).length, icon: RuleFolderIcon, color: "#d97706" },
-    { label: "Latest Trigger", value: auditLog[0]?.invocationId || "—", icon: FlashOnIcon, color: "#7c3aed" },
+    { label: "Matching Events", value: filtered.length, icon: TimelineIcon, color: "#1d4ed8" },
+    { label: "Matching Decisions", value: decisions.length, icon: GppGoodIcon, color: "#059669" },
+    { label: "Operational Changes", value: operationalChanges.length, icon: RuleFolderIcon, color: "#d97706" },
+    { label: "Latest Match", value: filtered[0]?.invocationId || "—", icon: FlashOnIcon, color: "#7c3aed" },
   ];
 
   return (
@@ -119,6 +129,24 @@ export default function ActivityCenter() {
                 <MenuItem key={option} value={option}>{option}</MenuItem>
               ))}
             </TextField>
+            <TextField
+              type="date"
+              label="From"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ max: endDate || undefined }}
+              sx={{ width: { xs: "100%", md: 160 } }}
+            />
+            <TextField
+              type="date"
+              label="To"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              InputLabelProps={{ shrink: true }}
+              inputProps={{ min: startDate || undefined }}
+              sx={{ width: { xs: "100%", md: 160 } }}
+            />
             <Button
               variant="outlined"
               startIcon={<FileDownloadIcon />}
@@ -128,6 +156,10 @@ export default function ActivityCenter() {
               Export CSV
             </Button>
           </Stack>
+
+          <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 1.5 }}>
+            {filtered.length} of {auditLog.length} events match the current search, action, and date filters.
+          </Typography>
 
           <Box sx={{ overflowX: "auto" }}>
             <Table size="small" sx={{ minWidth: 900 }}>
@@ -157,6 +189,13 @@ export default function ActivityCenter() {
                     </TableRow>
                   );
                 })}
+                {filtered.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                      No audit events match the current filters.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </Box>
