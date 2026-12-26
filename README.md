@@ -1,4 +1,25 @@
-# Aureon Wealth Ops — Collateral Invocation Sandbox
+# Aureon | Collateral Invocation Sandbox
+
+**React · Vite · JavaScript**
+
+A wealth-operations workflow demo exploring maker-checker validation, risk review and pledged-security invocation.
+
+## Start here
+
+Open the [Vercel demo](https://manual-invocation-demo.vercel.app), then follow a mock request across the approval stages. No real securities are moved.
+
+| Code & documentation | Where to start |
+| --- | --- |
+| Core entry point | [pages](src/pages) |
+| Implementation reference | [AppContext.jsx](src/context/AppContext.jsx) |
+| Implementation reference | [mockData.js](src/mockData.js) |
+| Additional reference | [exportCsv.js](src/utils/exportCsv.js) |
+
+> Portfolio project. The notes below describe the intended implementation and setup; deployment, performance and security claims require independent validation.
+
+---
+
+## Detailed project notes
 
 > **Live App:** [View on Vercel](https://manual-invocation-demo.vercel.app)
 
