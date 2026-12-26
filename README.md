@@ -2,6 +2,8 @@
 
 # Aureon | Collateral Invocation Sandbox
 
+[![CI checks](https://github.com/regvedpande/ManualInvocationDemo/actions/workflows/ci-checks.yml/badge.svg)](https://github.com/regvedpande/ManualInvocationDemo/actions/workflows/ci-checks.yml)
+
 `React` &nbsp; `Vite` &nbsp; `JavaScript`
 
 A wealth-operations workflow demo exploring maker-checker validation, risk review and pledged-security invocation.
