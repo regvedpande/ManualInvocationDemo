@@ -12,6 +12,12 @@ A wealth-operations workflow demo exploring maker-checker validation, risk revie
 
 ---
 
+## Dashboard preview
+
+The repository includes this captured demo dashboard, showing the collateral exposure summary, review queue and scenario lab. It uses demo values, not live financial data.
+
+<img src=".codex-dashboard-loaded.png" alt="Aureon Wealth Ops demo dashboard with exposure summary, review queues and collateral scenario workflow" width="820" />
+
 ## At a glance
 
 | Interactive demo | What to explore |
