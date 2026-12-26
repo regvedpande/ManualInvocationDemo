@@ -1,8 +1,21 @@
+![Aureon — WEALTH OPERATIONS SANDBOX](docs/portfolio/cover.svg)
+
 # Aureon | Collateral Invocation Sandbox
 
-**React · Vite · JavaScript**
+`React` &nbsp; `Vite` &nbsp; `JavaScript`
 
 A wealth-operations workflow demo exploring maker-checker validation, risk review and pledged-security invocation.
+
+[**Open the existing demo**](https://manual-invocation-demo.vercel.app) · [Start here](#start-here) · [Why This Exists](#why-this-exists) · [Product Highlights](#product-highlights) · [Portfolio](https://github.com/regvedpande)
+
+---
+
+## At a glance
+
+| Interactive demo | What to explore |
+| :--- | :--- |
+| **Maker-checker validation** | Risk assessment |
+| **Approval workflow** | See the implementation and project-specific notes below. |
 
 ## Start here
 
@@ -10,16 +23,16 @@ Open the [Vercel demo](https://manual-invocation-demo.vercel.app), then follow a
 
 | Code & documentation | Where to start |
 | --- | --- |
-| Core entry point | [pages](src/pages) |
-| Implementation reference | [AppContext.jsx](src/context/AppContext.jsx) |
-| Implementation reference | [mockData.js](src/mockData.js) |
-| Additional reference | [exportCsv.js](src/utils/exportCsv.js) |
+| Start with | [pages](src/pages) |
+| Implementation | [AppContext.jsx](src/context/AppContext.jsx) |
+| Implementation | [mockData.js](src/mockData.js) |
+| Reference | [exportCsv.js](src/utils/exportCsv.js) |
 
 > Portfolio project. The notes below describe the intended implementation and setup; deployment, performance and security claims require independent validation.
 
 ---
 
-## Detailed project notes
+## Implementation guide
 
 > **Live App:** [View on Vercel](https://manual-invocation-demo.vercel.app)
 
@@ -184,3 +197,7 @@ npm run build
 ## Notes
 
 This is a synthetic product sandbox. It does not connect to a real broker, depository, bank, or production loan system, and it does not store personal or financial data.
+
+---
+
+<sub>Regved Pande · [Engineering portfolio](https://github.com/regvedpande)</sub>
